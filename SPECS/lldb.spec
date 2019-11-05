@@ -1,33 +1,31 @@
-%global enable_python 1
+#%%global rc_ver 2
+%global lldb_srcdir lldb-%{version}%{?rc_ver:rc%{rc_ver}}.src
 
 Name:		lldb
-Version:	7.0.1
-Release:	2%{?dist}
+Version:	8.0.1
+Release:	1%{?rc_ver:.rc%{rc_ver}}%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
 URL:		http://lldb.llvm.org/
-Source0:	http://llvm.org/releases/%{version}/%{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src.tar.xz
+Source0:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{version}%{?rc_ver:-%{rc_ver}}/%{lldb_srcdir}.tar.xz
 
-ExclusiveArch:  %{arm} aarch64 %{ix86} x86_64
-
-Patch0:		0001-Convert-symbolication.py-to-python3-using-2to3.patch
+Patch1:		python3.patch
 
 BuildRequires:	cmake
-BuildRequires:  llvm-devel = %{version}
-BuildRequires:  clang-devel = %{version}
-BuildRequires:  ncurses-devel
-BuildRequires:  swig
-BuildRequires:  llvm-static = %{version}
-BuildRequires:  libffi-devel
-BuildRequires:  zlib-devel
-BuildRequires:  libxml2-devel
-BuildRequires:  libedit-devel
+BuildRequires:	llvm-devel = %{version}
+BuildRequires:	clang-devel = %{version}
+BuildRequires:	ncurses-devel
+BuildRequires:	swig
+BuildRequires:	llvm-static = %{version}
+BuildRequires:	libffi-devel
+BuildRequires:	zlib-devel
+BuildRequires:	libxml2-devel
+BuildRequires:	libedit-devel
+BuildRequires:	python3-lit
 BuildRequires:  multilib-rpm-config
 
-%if 0%{?enable_python}
-Requires: python3-lldb
-%endif
+Requires:	python3-lldb
 
 %description
 LLDB is a next generation, high-performance debugger. It is built as a set
@@ -42,27 +40,23 @@ Requires:	%{name}%{?_isa} = %{version}-%{release}
 %description devel
 The package contains header files for the LLDB debugger.
 
-%if 0%{?enable_python}
-
 %package -n python3-lldb
+%{?python_provide:%python_provide python3-lldb}
 Summary:	Python module for LLDB
 BuildRequires:	python3-devel
 Requires:	python3-six
-Requires:	lldb = %{version}-%{release}
 
 %description -n python3-lldb
 The package contains the LLDB Python module.
 
-%endif
-
 %prep
-%autosetup -n %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src -p1
+%setup -q -n %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src
 
-%if 0%{?enable_python}
+%patch1 -p1 -b .python
+
 # HACK so that lldb can find its custom readline.so, because we move it
 # after install.
 sed -i -e "s~import sys~import sys\nsys.path.insert\(1, '%{python3_sitearch}/lldb'\)~g" source/Interpreter/embedded_interpreter.py
-%endif
 
 %build
 
@@ -70,7 +64,6 @@ mkdir -p _build
 cd _build
 
 # Python version detection is broken
-
 LDFLAGS="%{__global_ldflags} -lpthread -ldl"
 
 CFLAGS="%{optflags} -Wno-error=format-security"
@@ -79,25 +72,23 @@ CXXFLAGS="%{optflags} -Wno-error=format-security"
 %cmake .. \
 	-DCMAKE_BUILD_TYPE=RelWithDebInfo \
 	-DLLVM_LINK_LLVM_DYLIB:BOOL=ON \
-	-DLLVM_CONFIG:FILEPATH=%{_bindir}/llvm-config \
-	\
-	-DLLDB_PATH_TO_LLVM_BUILD=%{_prefix} \
-	-DLLDB_PATH_TO_CLANG_BUILD=%{_prefix} \
+	-DLLVM_CONFIG:FILEPATH=/usr/bin/llvm-config-%{__isa_bits} \
 	\
 	-DLLDB_DISABLE_CURSES:BOOL=OFF \
 	-DLLDB_DISABLE_LIBEDIT:BOOL=OFF \
-%if 0%{?enable_python}
 	-DLLDB_DISABLE_PYTHON:BOOL=OFF \
-%else
-	-DLLDB_DISABLE_PYTHON:BOOL=ON \
-%endif
 %if 0%{?__isa_bits} == 64
-        -DLLVM_LIBDIR_SUFFIX=64 \
+	-DLLVM_LIBDIR_SUFFIX=64 \
 %else
-        -DLLVM_LIBDIR_SUFFIX= \
+	-DLLVM_LIBDIR_SUFFIX= \
 %endif
 	\
-	-DPYTHON_EXECUTABLE:STRING=%{__python3}
+	-DPYTHON_EXECUTABLE:STRING=%{__python3} \
+	-DPYTHON_VERSION_MAJOR:STRING=$(%{__python3} -c "import sys; print(sys.version_info.major)") \
+	-DPYTHON_VERSION_MINOR:STRING=$(%{__python3} -c "import sys; print(sys.version_info.minor)") \
+	-DLLVM_EXTERNAL_LIT=%{_bindir}/lit \
+	-DLLVM_LIT_ARGS="-sv \
+	--path %{_libdir}/llvm" \
 
 make %{?_smp_mflags}
 
@@ -110,18 +101,16 @@ make install DESTDIR=%{buildroot}
 # remove static libraries
 rm -fv %{buildroot}%{_libdir}/*.a
 
-%if 0%{?enable_python}
 # python: fix binary libraries location
 liblldb=$(basename $(readlink -e %{buildroot}%{_libdir}/liblldb.so))
 ln -vsf "../../../${liblldb}" %{buildroot}%{python3_sitearch}/lldb/_lldb.so
 mv -v %{buildroot}%{python3_sitearch}/readline.so %{buildroot}%{python3_sitearch}/lldb/readline.so
+%py_byte_compile %{__python3} %{buildroot}%{python3_sitearch}/lldb
 
 # remove bundled six.py
 rm -f %{buildroot}%{python3_sitearch}/six.*
-%endif
 
-%post -p /sbin/ldconfig
-%postun -p /sbin/ldconfig
+%ldconfig_scriptlets
 
 %files
 %{_bindir}/lldb*
@@ -132,12 +121,19 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{_includedir}/lldb
 %{_libdir}/*.so
 
-%if 0%{?enable_python}
 %files -n python3-lldb
 %{python3_sitearch}/lldb
-%endif
 
 %changelog
+* Thu Aug 1 2019 sguelton@redhat.com - 8.0.1-1
+- 8.0.1 release
+
+* Thu Jun 13 2019 sguelton@redhat.com - 8.0.1-0.1.rc2
+- 8.0.1rc2 Release
+
+* Tue Apr 16 2019 sguelton@redhat.com - 8.0.0-1
+- 8.0.0 Release
+
 * Mon Dec 17 2018 Tom Stellard <tstellar@redhat.com> - 7.0.1-2
 - Fix multilib conflict
 
