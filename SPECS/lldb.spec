@@ -1,18 +1,22 @@
-#%%global rc_ver 4
+#%%global rc_ver 3
+%global baserelease 2
 
 Name:		lldb
-Version:	8.0.0
-Release:	1%{?rc_ver:.rc%{rc_ver}}%{?dist}
+Version:	9.0.0
+Release:	%{baserelease}%{?rc_ver:.rc%{rc_ver}}%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
 URL:		http://lldb.llvm.org/
 Source0:	http://%{?rc_ver:pre}releases.llvm.org/%{version}/%{?rc_ver:rc%{rc_ver}}/%{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src.tar.xz
 
-Patch1:		python3.patch
+# FIXME: Temporarily stop using readline to work-around segafult which
+# happens when the readline module is loaded.
+Patch0:		0001-Don-t-import-readline-module.patch
 
 BuildRequires:	cmake
 BuildRequires:	llvm-devel = %{version}
+BuildRequires:	llvm-test = %{version}
 BuildRequires:	clang-devel = %{version}
 BuildRequires:	ncurses-devel
 BuildRequires:	swig
@@ -49,13 +53,7 @@ Requires:	python3-six
 The package contains the LLDB Python module.
 
 %prep
-%setup -q -n %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src
-
-%patch1 -p1 -b .python
-
-# HACK so that lldb can find its custom readline.so, because we move it
-# after install.
-sed -i -e "s~import sys~import sys\nsys.path.insert\(1, '%{python3_sitearch}/lldb'\)~g" source/Interpreter/embedded_interpreter.py
+%autosetup -n %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src -p2
 
 %build
 
@@ -103,7 +101,6 @@ rm -fv %{buildroot}%{_libdir}/*.a
 # python: fix binary libraries location
 liblldb=$(basename $(readlink -e %{buildroot}%{_libdir}/liblldb.so))
 ln -vsf "../../../${liblldb}" %{buildroot}%{python3_sitearch}/lldb/_lldb.so
-mv -v %{buildroot}%{python3_sitearch}/readline.so %{buildroot}%{python3_sitearch}/lldb/readline.so
 %py_byte_compile %{__python3} %{buildroot}%{python3_sitearch}/lldb
 
 # remove bundled six.py
@@ -124,6 +121,18 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Fri Oct 04 2019 Tom Stellard <tstellar@redhat.com> - 9.0.0-2
+- Disable readline module to work-around segafult
+
+* Fri Sep 27 2019 Tom Stellard <tstellar@redhat.com> - 9.0.0-1
+- 9.0.0 Release
+
+* Thu Aug 1 2019 sguelton@redhat.com - 8.0.1-1
+- 8.0.1 release
+
+* Thu Jun 13 2019 sguelton@redhat.com - 8.0.1-0.1.rc2
+- 8.0.1rc2 Release
+
 * Tue Apr 16 2019 sguelton@redhat.com - 8.0.0-1
 - 8.0.0 Release
 
