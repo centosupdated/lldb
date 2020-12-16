@@ -1,5 +1,5 @@
-%global rc_ver 2
-%global baserelease 0.1
+#%%global rc_ver 6
+%global baserelease 1
 %global lldb_srcdir %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src
 
 # Too many threads causes OOM errors.
@@ -116,6 +116,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 
 %ldconfig_scriptlets
 
+%check
+
+
 %files
 %license LICENSE.TXT
 %{_bindir}/lldb*
@@ -130,6 +133,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Thu Oct 29 2020 sguelton@redhat.com - 11.0.0-1
+- 11.0.0 final
+
 * Fri Sep 18 2020 sguelton@redhat.com - 11.0.0-0.1.rc2
 - 11.0.0-rc2 Release
 
