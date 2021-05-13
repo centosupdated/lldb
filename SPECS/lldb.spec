@@ -7,7 +7,7 @@
 
 Name:		lldb
 Version:	12.0.0%{?rc_ver:~rc%{rc_ver}}
-Release:	1.1%{?dist}
+Release:	1.2%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
@@ -134,6 +134,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Wed May 12 2021 Davide Cavalca <dcavalca@fb.com> - 12.0.0-1.2
+- Rebuild for llvm-12.0.0-6.3
+
 * Sun May 09 2021 Davide Cavalca <dcavalca@fb.com> - 12.0.0-1.1
 - Add build fixes for CentOS Stream
 
