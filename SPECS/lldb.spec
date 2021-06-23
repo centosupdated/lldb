@@ -1,20 +1,16 @@
-#%%global rc_ver 6
-%global baserelease 1
+#%%global rc_ver 5
 %global lldb_srcdir %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src
 
-# Too many threads causes OOM errors.
-%global _smp_mflags -j8
-
 Name:		lldb
-Version:	11.0.0
-Release:	%{baserelease}%{?rc_ver:.rc%{rc_ver}}%{?dist}
+Version:	12.0.0%{?rc_ver:~rc%{rc_ver}}
+Release:	1%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
 URL:		http://lldb.llvm.org/
 Source0:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz
 Source1:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz.sig
-Source2:	https://prereleases.llvm.org/%{version}/hans-gpg-key.asc
+Source2:	tstellar-gpg-key.asc
 
 BuildRequires:	gcc
 BuildRequires:	gcc-c++
@@ -35,6 +31,10 @@ BuildRequires:	multilib-rpm-config
 
 Requires:	python3-lldb
 
+
+Patch0:     0001-PATCH-lldb-Portable-asm-ptrace.h-include.patch
+Patch1:     0002-PATCH-lldb-Support-DWARF-5-DW_FORM_line_strp-used-by.patch
+
 %description
 LLDB is a next generation, high-performance debugger. It is built as a set
 of reusable components which highly leverage existing libraries in the
@@ -52,6 +52,7 @@ The package contains header files for the LLDB debugger.
 %{?python_provide:%python_provide python3-lldb}
 Summary:	Python module for LLDB
 BuildRequires:	python3-devel
+BuildRequires:	python3-setuptools
 Requires:	python3-six
 Requires:	%{name}%{?_isa} = %{version}-%{release}
 
@@ -63,11 +64,8 @@ The package contains the LLDB Python module.
 
 %build
 
-mkdir -p _build
-cd _build
-
-## Python version detection is broken
-#LDFLAGS="%{__global_ldflags} -lpthread -ldl"
+mkdir -p %{_vpath_builddir}
+cd %{_vpath_builddir}
 
 CFLAGS="%{optflags} -Wno-error=format-security"
 CXXFLAGS="%{optflags} -Wno-error=format-security"
@@ -95,11 +93,11 @@ CXXFLAGS="%{optflags} -Wno-error=format-security"
 	-DLLVM_LIT_ARGS="-sv \
 	--path %{_libdir}/llvm" \
 
-%ninja_build
+%cmake_build
 
 %install
-cd _build
-%ninja_install
+cd %{_vpath_builddir}
+%cmake_install
 
 %multilib_fix_c_header --file %{_includedir}/lldb/Host/Config.h
 
@@ -133,6 +131,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Thu May 6 2021 sguelton@redhat.com - 12.0.0-1
+- 12.0.0
+
 * Thu Oct 29 2020 sguelton@redhat.com - 11.0.0-1
 - 11.0.0 final
 
