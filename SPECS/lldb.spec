@@ -2,7 +2,7 @@
 %global lldb_srcdir %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src
 
 Name:		lldb
-Version:	12.0.0%{?rc_ver:~rc%{rc_ver}}
+Version:	12.0.1%{?rc_ver:~rc%{rc_ver}}
 Release:	1%{?dist}
 Summary:	Next generation high-performance debugger
 
@@ -131,6 +131,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Fri Jul 16 2021 sguelton@redhat.com - 12.0.1-1
+- 12.0.1
+
 * Thu May 6 2021 sguelton@redhat.com - 12.0.0-1
 - 12.0.0
 
