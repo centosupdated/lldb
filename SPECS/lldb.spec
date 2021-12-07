@@ -1,15 +1,16 @@
 #%%global rc_ver 5
-%global lldb_srcdir %{name}-%{version}%{?rc_ver:rc%{rc_ver}}.src
+%global lldb_version 13.0.0
+%global lldb_srcdir %{name}-%{lldb_version}%{?rc_ver:rc%{rc_ver}}.src
 
 Name:		lldb
-Version:	12.0.1%{?rc_ver:~rc%{rc_ver}}
-Release:	2%{?dist}
+Version:	%{lldb_version}%{?rc_ver:~rc%{rc_ver}}
+Release:	1%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
 URL:		http://lldb.llvm.org/
-Source0:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz
-Source1:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz.sig
+Source0:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz
+Source1:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz.sig
 Source2:	tstellar-gpg-key.asc
 
 BuildRequires:	gcc
@@ -33,9 +34,6 @@ Requires:	python3-lldb
 
 # For origin certification
 BuildRequires:	gnupg2
-
-Patch0:     0001-PATCH-lldb-Portable-asm-ptrace.h-include.patch
-Patch1:     0002-PATCH-lldb-Support-DWARF-5-DW_FORM_line_strp-used-by.patch
 
 %description
 LLDB is a next generation, high-performance debugger. It is built as a set
@@ -130,6 +128,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Tue Oct 12 2021 Timm Bäder <tbaeder@redhat.com> - 13.0.0-1
+- Release 13.0.0
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 12.0.1-2
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
