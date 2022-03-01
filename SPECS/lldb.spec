@@ -1,5 +1,5 @@
 #%%global rc_ver 5
-%global lldb_version 13.0.0
+%global lldb_version 13.0.1
 %global lldb_srcdir %{name}-%{lldb_version}%{?rc_ver:rc%{rc_ver}}.src
 
 Name:		lldb
@@ -128,6 +128,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Thu Feb 03 2022 Tom Stellard <tstellar@redhat.com> - 13.0.1-1
+- 13.0.1 Release
+
 * Tue Oct 12 2021 Timm Bäder <tbaeder@redhat.com> - 13.0.0-1
 - Release 13.0.0
 
