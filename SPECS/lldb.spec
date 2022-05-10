@@ -1,5 +1,5 @@
-#global rc_ver 3
-%global lldb_version 13.0.1
+%global lldb_version 14.0.0
+#global rc_ver 2
 %global lldb_srcdir %{name}-%{lldb_version}%{?rc_ver:rc%{rc_ver}}.src
 
 Name:		lldb
@@ -32,6 +32,8 @@ BuildRequires:	multilib-rpm-config
 
 Requires:	python3-lldb
 
+# For origin certification
+BuildRequires:	gnupg2
 
 %description
 LLDB is a next generation, high-performance debugger. It is built as a set
@@ -58,6 +60,7 @@ Requires:	%{name}%{?_isa} = %{version}-%{release}
 The package contains the LLDB Python module.
 
 %prep
+%{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
 %autosetup -n %{lldb_srcdir} -p2
 
 %build
@@ -129,6 +132,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Thu Apr 07 2022 Timm Bäder <tbaeder@redhat.com> - 14.0.0-1
+- Update to 14.0.0
+
 * Thu Feb 03 2022 Tom Stellard <tstellar@redhat.com> - 13.0.1-1
 - 13.0.1 Release
 
