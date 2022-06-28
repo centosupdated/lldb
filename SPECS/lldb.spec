@@ -4,7 +4,7 @@
 
 Name:		lldb
 Version:	%{lldb_version}%{?rc_ver:~rc%{rc_ver}}
-Release:	1%{?dist}
+Release:	3%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
@@ -12,6 +12,9 @@ URL:		http://lldb.llvm.org/
 Source0:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz
 Source1:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz.sig
 Source2:	tstellar-gpg-key.asc
+
+# Workaround for https://bugzilla.redhat.com/show_bug.cgi?id=2052982
+Patch0:		 increase-m_hwp_regs-size.patch
 
 BuildRequires:	gcc
 BuildRequires:	gcc-c++
@@ -128,6 +131,12 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Mon May 30 2022 Timm Bäder <tbaeder@redhat.com> - 13.0.1-3
+- Properly apply ppc64le patch
+
+* Fri May 27 2022 Timm Bäder <tbaeder@redhat.com> - 13.0.1-2
+- Work around a lldb-server crash on ppc64le
+
 * Thu Feb 03 2022 Tom Stellard <tstellar@redhat.com> - 13.0.1-1
 - 13.0.1 Release
 
