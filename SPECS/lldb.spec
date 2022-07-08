@@ -1,10 +1,10 @@
-%global lldb_version 14.0.0
+%global lldb_version 14.0.6
 #global rc_ver 2
 %global lldb_srcdir %{name}-%{lldb_version}%{?rc_ver:rc%{rc_ver}}.src
 
 Name:		lldb
 Version:	%{lldb_version}%{?rc_ver:~rc%{rc_ver}}
-Release:	2%{?dist}
+Release:	1%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
@@ -141,6 +141,9 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Tue Jun 28 2022 Tom Stellard <tstellar@redhat.com> - 14.0.6-1
+- 14.0.6 Release
+
 * Wed Jun 08 2022 Timm Bäder <tbaeder@redhat.com> - 14.0.0-2
 - Disable libstdc++ std::vector prettyprinter
 
