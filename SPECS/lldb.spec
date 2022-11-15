@@ -1,10 +1,13 @@
-#%%global rc_ver 5
-%global lldb_version 13.0.1
+%global lldb_version 14.0.6
+#global rc_ver 2
 %global lldb_srcdir %{name}-%{lldb_version}%{?rc_ver:rc%{rc_ver}}.src
+
+# LTO disabled for now to fix the build
+%global _lto_cflags %{nil}
 
 Name:		lldb
 Version:	%{lldb_version}%{?rc_ver:~rc%{rc_ver}}
-Release:	3%{?dist}
+Release:	1%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
@@ -14,10 +17,16 @@ Source1:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_v
 Source2:	tstellar-gpg-key.asc
 
 # Workaround for https://bugzilla.redhat.com/show_bug.cgi?id=2052982
-Patch0:		 increase-m_hwp_regs-size.patch
+Patch0:		increase-m_hwp_regs-size.patch
 
-BuildRequires:	gcc
-BuildRequires:	gcc-c++
+
+# RHEL only: We build LLVM with clang, which now defaults to using the
+#   libstdc++ from gcc-toolset-12. Since we're linking some clang
+#   tools statically to some static libraries from LLVM, we
+#   need to use libstdc++12 as well. So, use gcc-toolset-12
+#   to compile clang.
+BuildRequires: gcc-toolset-12-gcc-c++
+BuildRequires: gcc-toolset-12-annobin-plugin-gcc
 BuildRequires:	cmake
 BuildRequires:	ninja-build
 BuildRequires:	llvm-devel = %{version}
@@ -67,11 +76,9 @@ The package contains the LLDB Python module.
 %autosetup -n %{lldb_srcdir} -p2
 
 %build
-
-CFLAGS="%{optflags} -Wno-error=format-security"
-CXXFLAGS="%{optflags} -Wno-error=format-security"
-
 %cmake  -GNinja \
+	-DCMAKE_C_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/gcc \
+	-DCMAKE_CXX_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/g++ \
 	-DCMAKE_BUILD_TYPE=RelWithDebInfo \
 	-DCMAKE_SKIP_RPATH:BOOL=ON \
 	-DLLVM_LINK_LLVM_DYLIB:BOOL=ON \
@@ -131,10 +138,16 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
-* Mon May 30 2022 Timm Bäder <tbaeder@redhat.com> - 13.0.1-3
-- Properly apply ppc64le patch
+* Fri Jul 22 2022 Timm Bäder <tbaeder@redhat.com> - 14.0.6-1
+- 14.0.6 Release
 
-* Fri May 27 2022 Timm Bäder <tbaeder@redhat.com> - 13.0.1-2
+* Wed Jun 22 2022 Timm Bäder <tbaeder@redhat.com> - 14.0.5-1
+- 14.0.5 Release
+
+* Tue Apr 26 2022 Timm Bäder <tbaeder@redhat.com> - 14.0.0-1
+- 14.0.0 Release
+
+* Wed Mar 30 2022 Timm Bäder <tbaeder@redhat.com> - 13.0.1-2
 - Work around a lldb-server crash on ppc64le
 
 * Thu Feb 03 2022 Tom Stellard <tstellar@redhat.com> - 13.0.1-1
