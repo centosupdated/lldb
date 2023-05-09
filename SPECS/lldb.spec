@@ -1,23 +1,23 @@
-%global lldb_version 14.0.6
-#global rc_ver 2
-%global lldb_srcdir %{name}-%{lldb_version}%{?rc_ver:rc%{rc_ver}}.src
+%global toolchain clang
+%global lldb_version 15.0.7
+%global lldb_srcdir %{name}-%{lldb_version}.src
 
 # LTO disabled for now to fix the build
 %global _lto_cflags %{nil}
 
 Name:		lldb
-Version:	%{lldb_version}%{?rc_ver:~rc%{rc_ver}}
+Version:	%{lldb_version}
 Release:	1%{?dist}
 Summary:	Next generation high-performance debugger
 
 License:	NCSA
 URL:		http://lldb.llvm.org/
-Source0:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz
-Source1:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}%{?rc_ver:-rc%{rc_ver}}/%{lldb_srcdir}.tar.xz.sig
-Source2:	tstellar-gpg-key.asc
+Source0:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}/%{lldb_srcdir}.tar.xz
+Source1:	https://github.com/llvm/llvm-project/releases/download/llvmorg-%{lldb_version}/%{lldb_srcdir}.tar.xz.sig
+Source2:	release-keys.asc
 
-# Workaround for https://bugzilla.redhat.com/show_bug.cgi?id=2052982
-Patch0:		increase-m_hwp_regs-size.patch
+# TODO: Drop once 16.0.0 is out
+Patch0:		https://github.com/llvm/llvm-project/commit/6f59f302e4358b4dc869bc298c2b9c06aa716b60.diff
 
 
 # RHEL only: We build LLVM with clang, which now defaults to using the
@@ -27,6 +27,7 @@ Patch0:		increase-m_hwp_regs-size.patch
 #   to compile clang.
 BuildRequires: gcc-toolset-12-gcc-c++
 BuildRequires: gcc-toolset-12-annobin-plugin-gcc
+BuildRequires:	clang
 BuildRequires:	cmake
 BuildRequires:	ninja-build
 BuildRequires:	llvm-devel = %{version}
@@ -76,9 +77,8 @@ The package contains the LLDB Python module.
 %autosetup -n %{lldb_srcdir} -p2
 
 %build
+
 %cmake  -GNinja \
-	-DCMAKE_C_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/gcc \
-	-DCMAKE_CXX_COMPILER=/opt/rh/gcc-toolset-12/root/usr/bin/g++ \
 	-DCMAKE_BUILD_TYPE=RelWithDebInfo \
 	-DCMAKE_SKIP_RPATH:BOOL=ON \
 	-DLLVM_LINK_LLVM_DYLIB:BOOL=ON \
@@ -138,6 +138,18 @@ rm -f %{buildroot}%{python3_sitearch}/six.*
 %{python3_sitearch}/lldb
 
 %changelog
+* Tue Jan 17 2023 Konrad Kleine <kkleine@redhat.com> - 15.0.7-1
+- Update to 15.0.7
+
+* Sat Dec 10 2022 Konrad Kleine <kkleine@redhat.com> - 15.0.6-1
+- Update to 15.0.6
+
+* Thu Oct 20 2022 Konrad Kleine <kkleine@redhat.com> - 15.0.1-2
+- Bring back patch for rhbz#2052982
+
+* Mon Oct 17 2022 Konrad Kleine <kkleine@redhat.com> - 15.0.1-1
+- Update to 15.0.1
+
 * Fri Jul 22 2022 Timm Bäder <tbaeder@redhat.com> - 14.0.6-1
 - 14.0.6 Release
 
